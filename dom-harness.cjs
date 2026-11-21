@@ -169,6 +169,11 @@ class Element extends EventTarget {
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   closest(selector) { let node = this; while (node?.nodeType === 1) { if (matches(node, selector)) return node; node = node.parentElement; } return null; }
   focus() { this.ownerDocument.activeElement = this; this.dispatchEvent({ type: 'focus' }); }
+  blur() {
+    if (this.ownerDocument.activeElement !== this) return;
+    this.ownerDocument.activeElement = this.ownerDocument.body || null;
+    this.dispatchEvent({ type: 'blur' });
+  }
   select() { this.selected = true; }
   click() {
     if (this.disabled) return;

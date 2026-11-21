@@ -28,8 +28,7 @@
   // Score records may store an empty seed, but any seed they do store must be
   // a seed the game would actually accept.
   function scoreSeed(value) {
-    if (typeof value !== 'string' || value.length > 128 || /[\x00-\x1f\x7f]/.test(value)) throw new TypeError('score seed needs at most 128 characters without control characters');
-    return value;
+    return value === '' ? '' : seedText(value);
   }
 
   function utf8Bytes(value) {
@@ -1265,10 +1264,10 @@
     ShiftLeft: 'DASH', ShiftRight: 'DASH', KeyK: 'DASH', KeyX: 'DASH'
   };
   const keys = {};
-  const keyState = {};
   const touchInputs = new Map();
 
   document.addEventListener('pointerdown', function (event) {
+    if (!event.target || !event.target.closest) return;
     const button = event.target.closest('[data-input]');
     if (!button || !Object.prototype.hasOwnProperty.call(C.INPUT, button.dataset.input)) return;
     event.preventDefault();
@@ -1297,17 +1296,31 @@
       }
       return;
     }
-    if (e.target && e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
+    // WCAG 2.1.4: single-character shortcuts stay inert while a button or
+    // link has focus, so a keystroke meant for the control cannot trigger a
+    // game action. Non-character keys (arrows, Shift, Escape) still work.
+    if (isControlTarget(e.target) && isCharacterKey(e.code)) return;
+    // Modified keystrokes (Ctrl/Cmd/Alt + key) belong to the browser or the
+    // page, not to single-key game shortcuts. Shift is exempt: it is a bound
+    // gameplay key, so Shift+W is a normal dash-move chord.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const action = keymap[e.code];
     if (action) {
       e.preventDefault();
-      if (!keys[e.code]) keyState[action] = true;
       keys[e.code] = true;
     }
     if (!e.repeat) handleGlobalKeys(e);
   });
   window.addEventListener('keyup', function (e) {
-    if (keymap[e.code]) { e.preventDefault(); keys[e.code] = false; }
+    if (keymap[e.code]) {
+      keys[e.code] = false;
+      // Mirror the keydown guards before consuming the event: a prevented
+      // keyup cancels Space activation on focused controls.
+      if (isTypingTarget(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isControlTarget(e.target) && isCharacterKey(e.code)) return;
+      e.preventDefault();
+    }
   });
   window.addEventListener('blur', function () {
     Object.keys(keys).forEach(function (k) { keys[k] = false; });
@@ -1604,6 +1617,7 @@
   }
 
   function stepSingleFrame() {
+    if (Game.mode !== 'play' && Game.mode !== 'pause') return;
     if (!Game.sim || Game.sim.status !== 'playing') { flashMessage('Run finished. Restart to step another frame.', 1800); return; }
     setMode('pause');
     let mask;
@@ -1820,7 +1834,8 @@
   function handleGlobalKeys(e) {
     const code = e.code;
     if (code === 'Escape') {
-      if (Game.mode === 'play') setMode('pause');
+      if (Game.mode === 'editor') leaveEditor();
+      else if (Game.mode === 'play') setMode('pause');
       else if (Game.mode === 'pause') setMode('play');
       else if (Game.mode !== 'gameover' && Game.mode !== 'win') setMode('play');
       return;
@@ -1831,7 +1846,7 @@
       return;
     }
     if (code === 'KeyE' && !isTypingTarget(e.target)) {
-      if (Game.mode === 'editor') setMode('play');
+      if (Game.mode === 'editor') leaveEditor();
       else { Game.editorReturn = Game.mode; setMode('editor'); }
       return;
     }
@@ -1858,9 +1873,23 @@
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable;
   }
 
+  function isControlTarget(t) {
+    if (!t || !t.closest) return false;
+    return t.closest('button, a') !== null;
+  }
+
+  // Codes that produce a single printable character or activate a control.
+  const CHARACTER_KEY = /^(?:Key[A-Z]|Digit[0-9]|Numpad[0-9]+|Space|Enter|Period|Comma|Slash|Backslash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|IntlBackslash|IntlRo|IntlYen|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadDecimal|NumpadComma|NumpadEqual)$/;
+  function isCharacterKey(code) { return CHARACTER_KEY.test(code); }
+
   function toggleVisualizer() {
     if (Game.mode === 'visualizer') setMode('play');
     else setMode('visualizer');
+  }
+
+  function leaveEditor() {
+    const back = Game.editorReturn;
+    setMode(back && back !== 'editor' ? back : 'play');
   }
 
   /* ----------------------- sprite editor -------------------------- */
@@ -1912,7 +1941,7 @@
   }
 
   function paintCell(r, c, val) {
-    if (r < 0 || r > 7 || c < 0 || c > 7) return;
+    if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r > 7 || c < 0 || c > 7) return;
     Game.editor.pixels[r][c] = val;
     const cell = ui.editorGrid && ui.editorGrid.querySelector('[data-r="' + r + '"][data-c="' + c + '"]');
     if (cell) { cell.classList.toggle('on', !!val); cell.setAttribute('aria-pressed', String(!!val)); }
@@ -2005,6 +2034,11 @@
   /* ----------------------- button wiring -------------------------- */
 
   document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    // A mouse-activated control releases focus back to the page so game keys
+    // keep working. Keyboard activation reports detail 0 and keeps focus.
+    const control = e.target.closest('button, a');
+    if (control && e.detail > 0) control.blur();
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
@@ -2032,7 +2066,7 @@
       case 'scores': setMode('scores'); break;
       case 'title': setMode('play'); break;
       case 'editor': Game.editorReturn = Game.mode; setMode('editor'); break;
-      case 'editor-back': setMode('play'); break;
+      case 'editor-back': leaveEditor(); break;
       case 'viz': toggleVisualizer(); break;
       case 'replay': exportReplay(); setMode('replay'); break;
       case 'export-replay': exportReplay(); break;
