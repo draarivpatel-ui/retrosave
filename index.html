@@ -38,6 +38,7 @@
       <button class="ds-tab" data-act="editor" type="button">Sprite editor [E]</button>
       <button class="ds-tab" data-act="scores" type="button">Local scores</button>
       <button class="ds-tab" data-act="viz" type="button">Signal display [V]</button>
+      <button class="ds-tab" data-act="lab" type="button" hidden>TAS lab</button>
     </nav>
   </div>
   <p id="workbenchStatus" class="workbench-status" role="status" aria-live="polite"></p>
@@ -173,6 +174,47 @@
           <div class="btn-row"><button class="ds-btn" data-act="title" type="button">Return to dungeon</button></div>
         </div>
       </div>
+
+      <div id="panelLab" class="panel hidden">
+        <div class="panel-col full">
+          <div class="sec-head"><h2>TAS and seed-forensics lab</h2><span class="badge-ok" id="labSelfBadge">Self tests pending</span></div>
+          <div class="lab-table-wrap"><table class="data-table lab-table" aria-label="Five seed comparator"><thead>
+            <tr><th scope="col">Seed</th><th scope="col">Path sum</th><th scope="col">Reach</th><th scope="col">Enemies</th><th scope="col">Boss hp</th><th scope="col">Pickups</th><th scope="col">Bot probe</th><th scope="col">Actions</th></tr>
+          </thead><tbody id="labSeedBody"></tbody></table></div>
+          <div class="lab-opts">
+            <label class="field-label" for="labCustomSeed">Custom seed slot</label>
+            <input id="labCustomSeed" type="text" maxlength="128" spellcheck="false" autocomplete="off">
+            <button class="ds-btn ds-btn-primary" data-lab-act="analyze" type="button">Analyze seeds</button>
+          </div>
+          <div class="sec-head"><h2>Floor difficulty profile</h2></div>
+          <div id="labChart" class="lab-chart"></div>
+          <pre id="labFloorDetail" class="lab-floor-detail"></pre>
+          <div class="sec-head"><h2>Replay tamper and frame-diff forensics</h2></div>
+          <div class="btn-row wrap">
+            <button class="ds-btn ds-btn-compact" data-lab-act="probes" type="button">Run all tamper probes</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="probe-bit-flip" type="button">Bit flip</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="probe-out-of-order" type="button">Out-of-order</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="probe-mask-overflow" type="button">Mask overflow</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="probe-engine-mismatch" type="button">Engine mismatch</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="probe-forged-digest" type="button">Forged digest</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="diff" type="button">Frame-diff demo</button>
+          </div>
+          <pre id="labForensicsReport" class="replay-report"></pre>
+          <div class="sec-head"><h2>Audited exports and bookmark</h2><span class="sec-meta" id="labDigest">sha256 pending</span></div>
+          <div class="btn-row wrap">
+            <button class="ds-btn ds-btn-compact" data-lab-act="export-json" type="button">JSON</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="export-csv" type="button">CSV</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="export-md" type="button">Markdown</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="copy-link" type="button">Copy bookmark link</button>
+            <button class="ds-btn ds-btn-compact" data-lab-act="verify" type="button">Verify and tamper demo</button>
+          </div>
+          <pre id="labExportReport" class="replay-report"></pre>
+          <div class="sec-head"><h2>In-page self tests</h2></div>
+          <div class="btn-row"><button class="ds-btn" data-lab-act="selftest" type="button">Run 14 self tests</button></div>
+          <div id="labSelfTestList" class="lab-self-list"></div>
+          <p class="hint">SHA-256 and FNV-1a are integrity digests, not authentication signatures. The bot probe is a deterministic BFS navigator, not a human playtest.</p>
+        </div>
+      </div>
     </section>
   </main>
   <footer class="sheet-footer">
@@ -181,5 +223,6 @@
   </footer>
 </div>
 <script src="game.js"></script>
+<script src="tas-lab.js"></script>
 </body>
 </html>

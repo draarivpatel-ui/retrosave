@@ -1221,7 +1221,7 @@
   }
 
   function updatePanels() {
-    const panels = ['panelTitle', 'panelEditor', 'panelScores', 'panelReplay', 'panelPause'];
+    const panels = ['panelTitle', 'panelEditor', 'panelScores', 'panelReplay', 'panelPause', 'panelLab'];
     panels.forEach(function (id) {
       const el = $(id);
       if (!el) return;
@@ -1237,6 +1237,8 @@
       renderScores();
     } else if (Game.mode === 'replay') {
       show('panelReplay');
+    } else if (Game.mode === 'lab') {
+      show('panelLab');
     } else if (Game.mode === 'pause') {
       show('panelPause');
     }
@@ -2068,6 +2070,7 @@
       case 'editor': Game.editorReturn = Game.mode; setMode('editor'); break;
       case 'editor-back': leaveEditor(); break;
       case 'viz': toggleVisualizer(); break;
+      case 'lab': setMode('lab'); break;
       case 'replay': exportReplay(); setMode('replay'); break;
       case 'export-replay': exportReplay(); break;
       case 'copy-replay': copyReplay(); break;

@@ -1314,7 +1314,7 @@ test('every tab and action button resolves to a wired mode change', () => {
     tab.click();
     seen.push(game.mode);
   }
-  assert.deepEqual(seen, ['play', 'replay', 'editor', 'scores', 'visualizer']);
+  assert.deepEqual(seen, ['play', 'replay', 'editor', 'scores', 'visualizer', 'lab']);
 });
 
 test('returning to the dungeon from any panel lands on play', () => {

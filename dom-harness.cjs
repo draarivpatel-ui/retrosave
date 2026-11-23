@@ -260,7 +260,7 @@ function createPage(directory, options = {}) {
     static now() { return Date.parse('2026-11-15T12:00:00.000Z'); }
   }
   const sandbox = {
-    window, document, navigator, localStorage, location: { search: options.search || '' },
+    window, document, navigator, localStorage, location: { search: options.search || '', hash: options.hash || '' },
     performance: { now: () => now }, Date: FixtureDate, URL: FakeURL, URLSearchParams, Blob, TextEncoder, TextDecoder,
     getComputedStyle: () => ({ getPropertyValue: () => '#333333' }),
     requestAnimationFrame: callback => { animationFrames.push(callback); return animationFrames.length; },
