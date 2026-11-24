@@ -61,8 +61,10 @@
   function RNG(seed) {
     if (typeof seed === 'string') {
       this.state = hashSeed(seed);
+    } else if (typeof seed === 'number' && Number.isFinite(seed)) {
+      this.state = seed >>> 0;
     } else {
-      this.state = (typeof seed === 'number' ? seed : Date.now()) >>> 0;
+      throw new TypeError('RNG seed must be text or a finite number');
     }
     this.seed = seed;
   }
@@ -1215,7 +1217,9 @@
       : (Game.mode === 'visualizer' ? 'viz' : Game.mode);
     tabs.forEach(function (tab) {
       tab.classList.toggle('active', tab.dataset.act === activeAct);
-      tab.setAttribute('aria-pressed', String(tab.dataset.act === activeAct));
+      if (tab.dataset.act === activeAct) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+      tab.removeAttribute('aria-pressed');
     });
     document.querySelectorAll('[data-act="pause"]').forEach(function (button) { button.setAttribute('aria-pressed', String(Game.mode === 'pause')); });
   }

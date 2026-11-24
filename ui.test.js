@@ -176,3 +176,12 @@ test('unavailable gamepad access falls back to keyboard input without uncaught e
   page.flushFrame(); page.key('KeyD'); page.flushFrame();
   assert.equal(page.window.RetroSave.Game.frames.at(-1), C.INPUT.RIGHT);
 });
+
+test('workbench view buttons expose current view state instead of toggle pressed state', () => {
+  const page = createPage(__dirname);
+  const active = page.document.querySelector('.ds-tab.active');
+  assert.equal(active.getAttribute('aria-current'), 'page');
+  assert.equal(active.getAttribute('aria-pressed'), null);
+  const inactive = page.document.querySelector('.ds-tab[data-act="editor"]');
+  assert.equal(inactive.getAttribute('aria-current'), null);
+});

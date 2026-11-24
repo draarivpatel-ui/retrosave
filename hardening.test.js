@@ -1143,7 +1143,7 @@ test('frame recording caps at one hour and pauses instead of overflowing', () =>
   assert.match(page.get('workbenchStatus').textContent, /limit/i);
 });
 
-test('pause and mode tabs keep aria pressed state in sync', () => {
+test('pause keeps pressed state and mode tabs expose the current view', () => {
   const page = createPage(__dirname);
   const pauseBtn = page.document.querySelector('[data-act="pause"]');
   page.key('KeyP', 'keydown', page.document.body);
@@ -1152,7 +1152,8 @@ test('pause and mode tabs keep aria pressed state in sync', () => {
   assert.equal(pauseBtn.getAttribute('aria-pressed'), 'false');
   action(page, 'editor');
   const editorTab = page.document.querySelector('.ds-tab[data-act="editor"]');
-  assert.equal(editorTab.getAttribute('aria-pressed'), 'true');
+  assert.equal(editorTab.getAttribute('aria-current'), 'page');
+  assert.equal(editorTab.getAttribute('aria-pressed'), null);
   assert.ok(editorTab.classList.contains('active'));
 });
 
@@ -1437,4 +1438,11 @@ test('score records reject whitespace-only seeds like every other seed path', ()
     const json = JSON.stringify({ v: 1, name: 'AAA', score: 1, level: 1, timeFrames: 1, seed: seed, date: '2026-01-01' });
     assert.equal(C.parseScore('RSCORE1.' + C.base64Encode(json) + '.' + C.fnv1a(json)), null, 'parsed whitespace seed ' + JSON.stringify(seed));
   }
+});
+
+test('RNG rejects missing, malformed and non finite seeds instead of reading the clock', () => {
+  for (const bad of [undefined, null, NaN, Infinity, -Infinity, {}, []]) {
+    assert.throws(() => new C.RNG(bad), TypeError, String(bad));
+  }
+  assert.equal(new C.RNG(42).next(), new C.RNG(42).next(), 'valid numeric seeds stay deterministic');
 });
