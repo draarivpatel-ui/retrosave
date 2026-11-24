@@ -10,7 +10,7 @@ html[data-sheet="parchment"] {
   --rule-strong: #2c261e;
   --ink: #1a1713;
   --ink-dim: #4f473b;
-  --ink-faint: #786e5d;
+  --ink-faint: #706658;
   --accent: #9c2b1b;
   --accent-soft: rgba(156, 43, 27, 0.11);
   --accent-ink: #ffffff;
@@ -151,8 +151,9 @@ body {
 }
 
 .ds-btn-inline {
-  padding: 1px 6px;
+  padding: 4px 6px;
   font-size: 10px;
+  min-height: 24px;
 }
 
 /* ---------- Seed & Instrument Tab Bar ---------- */
@@ -189,6 +190,7 @@ body {
   background: var(--sheet);
   border: 1px solid var(--rule-strong);
   padding: 4px 8px;
+  min-height: 28px;
   outline: none;
 }
 
