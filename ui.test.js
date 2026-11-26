@@ -1,6 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const C = require('./game.js');
 const { createPage, auditPage } = require('./dom-harness.cjs');
 const action = (page, name) => { const button = page.document.querySelector('[data-act="' + name + '"]'); assert.ok(button); button.click(); };
@@ -184,4 +186,41 @@ test('workbench view buttons expose current view state instead of toggle pressed
   assert.equal(active.getAttribute('aria-pressed'), null);
   const inactive = page.document.querySelector('.ds-tab[data-act="editor"]');
   assert.equal(inactive.getAttribute('aria-current'), null);
+});
+
+function fullScreenFills(calls) {
+  return calls.filter(call => call[0] === 'fillRect' && call[1] === 0 && call[2] === 0 && call[3] === 960 && call[4] === 600);
+}
+
+test('reduced motion suppresses screen shake and the full-screen flash', () => {
+  const page = createPage(__dirname, { reducedMotion: true });
+  const game = page.window.RetroSave.Game;
+  const scene = page.document.canvases.find(canvas => canvas.id === '' && canvas.width === 960);
+  assert.ok(scene, 'the scene buffer is created');
+  const ctx = scene.getContext('2d');
+  game.shake = 10;
+  game.flash = 0.7;
+  ctx.calls.length = 0;
+  page.flushFrame();
+  assert.deepEqual(ctx.calls.filter(call => call[0] === 'translate'), [['translate', 0, 24]]);
+  assert.equal(fullScreenFills(ctx.calls).length, 1);
+  assert.match(fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8'), /@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*transition:\s*none/);
+});
+
+test('motion effects still render when reduced motion is not requested', () => {
+  const page = createPage(__dirname);
+  const game = page.window.RetroSave.Game;
+  const scene = page.document.canvases.find(canvas => canvas.id === '' && canvas.width === 960);
+  assert.ok(scene, 'the scene buffer is created');
+  const ctx = scene.getContext('2d');
+  game.shake = 10;
+  game.flash = 0.7;
+  ctx.calls.length = 0;
+  page.flushFrame();
+  const translations = ctx.calls.filter(call => call[0] === 'translate');
+  assert.equal(translations[0][0], 'translate');
+  assert.deepEqual(translations[0], ['translate', 0, 24]);
+  assert.equal(translations.length, 2);
+  assert.ok(translations[1][1] !== 0 || translations[1][2] !== 24);
+  assert.equal(fullScreenFills(ctx.calls).length, 2);
 });

@@ -126,6 +126,13 @@ body {
   color: var(--accent);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .ds-btn,
+  .ds-link {
+    transition: none;
+  }
+}
+
 .ds-btn.on {
   background: var(--verify-soft);
   border-color: var(--verify);

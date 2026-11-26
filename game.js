@@ -2312,14 +2312,25 @@
     g.textAlign = 'left';
   }
 
+  // Vestibular and photosensitivity accommodation. Screen shake and the
+  // full-screen flash stay off when the visitor asks for reduced motion.
+  function prefersReducedMotion() {
+    try {
+      return Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (error) {
+      return false;
+    }
+  }
+
   function drawScene(now) {
     const g = sctx;
+    const still = prefersReducedMotion();
     if (Game.mode === 'visualizer') {
       drawVisualizerScene(g);
     } else if (Game.sim) {
       g.save();
       g.translate(0, 24);
-      if (Game.shake > 0) {
+      if (Game.shake > 0 && !still) {
         g.translate((Math.random() - 0.5) * Game.shake, (Math.random() - 0.5) * Game.shake);
       }
       drawLevel(g, Game.sim.level);
@@ -2343,7 +2354,7 @@
       g.textAlign = 'left';
     }
 
-    if (Game.flash > 0) {
+    if (Game.flash > 0 && !still) {
       g.fillStyle = 'rgba(255,240,200,' + (Game.flash * 0.28).toFixed(3) + ')';
       g.fillRect(0, 0, VW, VH);
     }

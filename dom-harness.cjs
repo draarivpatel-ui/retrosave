@@ -194,7 +194,7 @@ class Element extends EventTarget {
       for (const name of ['clearRect', 'fillRect', 'strokeRect', 'drawImage', 'save', 'restore', 'translate', 'fillText', 'beginPath', 'moveTo', 'lineTo', 'stroke']) {
         this.context[name] = (...args) => {
           assert.ok(args.every(value => typeof value !== 'number' || Number.isFinite(value)), 'non-finite Canvas coordinate in ' + name);
-          if (this.context.calls.length < 100) this.context.calls.push([name, ...args]);
+          if (this.context.calls.length < 20000) this.context.calls.push([name, ...args]);
         };
       }
     }
@@ -226,8 +226,13 @@ function createPage(directory, options = {}) {
   document.nodeType = 9;
   document.childNodes = [];
   document.downloads = [];
+  document.canvases = [];
   document.readyState = options.loading ? 'loading' : 'complete';
-  document.createElement = tag => new Element(tag, document);
+  document.createElement = tag => {
+    const node = new Element(tag, document);
+    if (node.tagName === 'CANVAS') document.canvases.push(node);
+    return node;
+  };
   document.createElementNS = (_, tag) => document.createElement(tag);
   document.createTextNode = text => ({ nodeType: 3, textContent: String(text), parentNode: null });
   document.appendChild = Element.prototype.appendChild;
@@ -267,7 +272,12 @@ function createPage(directory, options = {}) {
     setTimeout: callback => { timers.push(callback); return timers.length; }, clearTimeout() {},
     console: { log() {}, warn() {}, error(...args) { throw new Error(args.join(' ')); } }
   };
-  Object.assign(window, sandbox, { innerWidth: 1280, innerHeight: 800, print() { document.printed = true; }, matchMedia: () => ({ matches: false }) });
+  Object.assign(window, sandbox, {
+    innerWidth: 1280,
+    innerHeight: 800,
+    print() { document.printed = true; },
+    matchMedia: query => ({ matches: Boolean(options.reducedMotion) && /prefers-reduced-motion/.test(String(query)) })
+  });
   const context = vm.createContext(window);
   for (const script of document.querySelectorAll('script[src]')) {
     const filename = script.getAttribute('src');
