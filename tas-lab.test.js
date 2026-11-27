@@ -1343,3 +1343,17 @@ test('lab tab is focusable like other tabs', () => {
   tab.focus();
   assert.equal(page.document.activeElement, tab);
 });
+
+
+test('canonicalJson rejects over-deep input before stack exhaustion', () => {
+  let deep = 0;
+  for (let i = 0; i < 203; i += 1) deep = { a: deep };
+  assert.throws(() => L.canonicalJson(deep), /depth limit|cyclic/i);
+});
+
+test('markdown export neutralizes HTML in custom seeds', () => {
+  const snap = L.compareSeeds(['RETROSAVE-1986', 'SPEEDRUN-ZERO', 'BOSS-GAUNTLET', 'x', '<script>alert(1)</script>']);
+  const md = L.exportAudit(L.stampAudit(snap), 'markdown').text;
+  assert.equal(md.includes('<script>'), false);
+  assert.ok(md.includes('&lt;script&gt;'));
+});

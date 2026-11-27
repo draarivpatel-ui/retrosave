@@ -111,6 +111,7 @@
 
   function canonicalJson(value, seen) {
     const stack = seen || [];
+    if (stack.length > 200) throw new TypeError('nested value exceeds the canonical depth limit');
     if (value === null) return 'null';
     const t = typeof value;
     if (t === 'number') return Number.isFinite(value) ? JSON.stringify(value) : 'null';
@@ -142,12 +143,21 @@
   }
 
   function mdCell(value) {
-    return String(value === null || value === undefined ? '' : value).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\|/g, '\\|')
+      .replace(/`/g, '\\`')
+      .replace(/([\[\]])/g, '\\$1')
+      .replace(/[\r\n]+/g, ' ');
   }
 
-  function flattenInto(value, prefix, out) {
+  function flattenInto(value, prefix, out, depth) {
+    const at = depth || 0;
+    if (at > 200) throw new TypeError('audit snapshot exceeds the export depth limit');
     if (value && typeof value === 'object') {
-      for (const key of Object.keys(value)) flattenInto(value[key], prefix ? prefix + '.' + key : key, out);
+      for (const key of Object.keys(value)) flattenInto(value[key], prefix ? prefix + '.' + key : key, out, at + 1);
     } else {
       out.push([prefix, value === undefined ? null : value]);
     }
@@ -551,6 +561,7 @@
   function deepFreeze(value, seen) {
     if (!value || typeof value !== 'object') return value;
     const list = seen || [];
+    if (list.length > 200) throw new TypeError('audit snapshot exceeds the freeze depth limit');
     if (list.indexOf(value) !== -1) return value;
     const next = list.concat([value]);
     for (const key of Object.keys(value)) deepFreeze(value[key], next);
