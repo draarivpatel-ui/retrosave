@@ -142,7 +142,7 @@
   }
 
   function mdCell(value) {
-    return String(value === null || value === undefined ? '' : value).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
+    return String(value === null || value === undefined ? '' : value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
   }
 
   function flattenInto(value, prefix, out) {

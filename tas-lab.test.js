@@ -192,6 +192,11 @@ test('mdCell escapes pipes', () => {
   assert.equal(L.mdCell('a|b'), 'a\\|b');
 });
 
+test('mdCell escapes backslashes before pipes', () => {
+  assert.equal(L.mdCell('a\\|b'), 'a' + '\\'.repeat(3) + '|b');
+  assert.equal(L.mdCell('a\\b'), 'a' + '\\'.repeat(2) + 'b');
+});
+
 test('mdCell flattens newlines', () => {
   assert.equal(L.mdCell('a\nb'), 'a b');
 });
@@ -766,6 +771,11 @@ test('exportAudit markdown ends with the digest footer', () => {
 test('exportAudit markdown escapes pipe values', () => {
   const s = L.stampAudit({ note: 'a|b' });
   assert.ok(L.exportAudit(s, 'md').text.includes('a\\|b'));
+});
+
+test('exportAudit markdown keeps escaped backslashes ahead of pipes', () => {
+  const s = L.stampAudit({ note: 'a\\|b' });
+  assert.ok(L.exportAudit(s, 'md').text.includes('a' + '\\'.repeat(3) + '|b'));
 });
 
 test('the same digest appears in json csv and markdown', () => {
