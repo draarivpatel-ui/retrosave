@@ -667,16 +667,19 @@
     for (let i = 0; i < bytes.length; i += 1) {
       const b = bytes[i];
       if (b < 128) { out += String.fromCharCode(b); continue; }
-      let code, need;
-      if (b < 224) { code = b & 31; need = 1; }
-      else if (b < 240) { code = b & 15; need = 2; }
-      else { code = b & 7; need = 3; }
+      let code, need, minimum;
+      if (b < 194) return null;
+      if (b < 224) { code = b & 31; need = 1; minimum = 0x80; }
+      else if (b < 240) { code = b & 15; need = 2; minimum = 0x800; }
+      else if (b < 245) { code = b & 7; need = 3; minimum = 0x10000; }
+      else return null;
       if (i + need >= bytes.length) return null;
       for (let k = 0; k < need; k += 1) {
         const cb = bytes[i + 1 + k];
         if ((cb & 0xc0) !== 0x80) return null;
         code = (code << 6) | (cb & 63);
       }
+      if (code < minimum || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return null;
       i += need;
       out += String.fromCodePoint(code);
     }

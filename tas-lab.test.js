@@ -12,6 +12,7 @@ const REF = 'RETROSAVE-1986';
 const DAILY = L.dailySeed(new Date('2026-11-22T00:00:00Z'));
 const shaRef = (s) => crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
 const shaBytesRef = (b) => crypto.createHash('sha256').update(Buffer.from(b)).digest('hex');
+const rawB64url = (bytes) => Buffer.from(bytes).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 /* ---------------- SHA-256 ---------------- */
 
@@ -929,6 +930,22 @@ test('b64urlDecode rejects malformed input', () => {
   for (const bad of ['%%%', 'A', 'ab=c', ' ', 'ab cd', null, 42, '']) {
     assert.equal(L.b64urlDecode(bad), null, JSON.stringify(bad));
   }
+});
+
+test('decodeBookmark rejects non canonical UTF-8 instead of accepting overlong text', () => {
+  const json = '{"v":1}';
+  const overlong = [];
+  for (const ch of json) {
+    const code = ch.codePointAt(0);
+    overlong.push(0xc0 | (code >> 6), 0x80 | (code & 63));
+  }
+  const token = 'rs=' + rawB64url(overlong) + '.' + C.fnv1a(json).slice(0, 6);
+  assert.equal(L.decodeBookmark(token), null);
+});
+
+test('decodeBookmark rejects out-of-range UTF-8 without throwing', () => {
+  const token = 'rs=' + rawB64url([0xf4, 0x90, 0x80, 0x80]) + '.000000';
+  assert.equal(L.decodeBookmark(token), null);
 });
 
 /* ---------------- In-page self tests ---------------- */
