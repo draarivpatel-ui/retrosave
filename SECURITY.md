@@ -16,12 +16,12 @@ Security fixes are applied to the latest state of the default branch.
 
 ## Scope
 
-This policy covers the static RetroSave browser game and workbench, including the deterministic simulation core, replay recording and verification, sprite editor, seed forensics lab, cartridge disassembly workbench and audit exports.
+This policy covers the static RetroSave browser game and workbench, including the deterministic simulation core, replay recording and verification, sprite editor, seed forensics lab and audit exports.
 
 In scope:
 
-- Memory safety defects in the CPU core, such as out-of-bounds bus access reachable from untrusted ROM bytes in a Node context.
-- Assembly parsing defects that allow arbitrary code execution in Node contexts.
+- Logic defects in the deterministic simulation core or replay verifier reachable from untrusted seed text or replay bytes in a Node context.
+- Sprite sheet or bookmark parsing defects that allow prototype pollution, unexpected code execution or unsafe state corruption in Node contexts.
 - A cross-site scripting or injection path through seed strings, replay tokens, sprite sheet imports or rendered workbench output.
 - A replay verification bypass that lets a forged or tampered replay token verify as genuine.
 - An export escaping flaw that makes generated JSON, CSV or Markdown output execute a formula or script when opened.
