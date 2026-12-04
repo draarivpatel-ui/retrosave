@@ -18,6 +18,7 @@ The page starts on floor 1 with seed RETROSAVE-1986. Seeds are case-sensitive an
 - Keep the highest eight completed live scores locally. Replaying a token does not add a score.
 - Use keyboard, gamepad, or held touch controls. Disabled gamepad/storage/audio access falls back without stopping the game.
 - Analyze five seeds side by side in the TAS and seed-forensics lab: per-floor BFS exit path length, reachable ratio, enemy and boss budgets, and a deterministic 60 Hz bot probe that produces a real RSAVE1 replay.
+- Press Run 30s Judge Demo above the canvas: the lab bot computes 1800 inputs on the seed currently loaded, the page plays them live at 60 Hz, and the proof card resimulates the token, compares its state and score with the reference, and shows where one changed input makes the states diverge.
 - Diff two replays frame by frame to pinpoint the first divergence and the state fields that changed, and run five one-click tamper probes proving verification fails closed.
 - Export a digest-stamped audit as JSON, formula-safe CSV, or Markdown, and bookmark the lab state in a strict `#rs=` URL hash.
 
@@ -63,6 +64,8 @@ FNV-1a is a corruption checksum, not an authentication signature or protection a
 ## TAS and seed-forensics lab
 
 [tas-lab.js](tas-lab.js) loads after game.js and adds a lab workbench plus a CommonJS module. The seed comparator analyzes five seeds (`RETROSAVE-1986`, the current UTC daily seed, `SPEEDRUN-ZERO`, `BOSS-GAUNTLET`, and one custom slot) across all 12 real generated floors: shortest BFS exit path, reachable tile ratio, enemy/boss counts, and pickup budgets. A deterministic bot probe navigates floors by BFS, fights each boss from a clear firing anchor, and emits a genuine RSAVE1 token that `verifyReplay` confirms.
+
+The Run 30s Judge Demo button reuses that bot. It runs the probe for 1800 frames (30 seconds at 60 Hz) on the seed currently loaded in the game, starts the game on the recorded inputs, and updates its proof card from the live simulation. When playback ends it calls `verifyReplay` for an independent resimulation and `diffReplays` on a copy with one input changed. The bot replay is played back as a replay, so it never writes to the local score ledger.
 
 The frame-diff engine resimulates two tokens side by side and reports the first divergence frame plus the changed state fields. Five adversarial probes (payload bit flip, out-of-order transition, out-of-range mask, wrong engine version, forged state digest) each confirm verification fails closed.
 

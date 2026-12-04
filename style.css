@@ -163,6 +163,109 @@ body {
   min-height: 24px;
 }
 
+/* ---------- Judge Demo Band ---------- */
+.judge-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 14px;
+  align-items: stretch;
+  padding: 12px 14px;
+  background: var(--sheet);
+  border-bottom: 2px solid var(--rule-strong);
+}
+
+.judge-pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.judge-problem {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.judge-btn {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.judge-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.judge-proof {
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--sheet-alt);
+  border: 1px solid var(--rule-strong);
+}
+
+.judge-proof .sec-head {
+  margin-bottom: 4px;
+}
+
+.judge-proof.is-pass {
+  border-color: var(--verify);
+}
+
+.judge-proof.is-fail {
+  border-color: var(--accent);
+}
+
+.badge-ok.judge-bad {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.judge-status {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+.judge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+}
+
+.judge-grid dt {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.judge-grid dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.judge-verdict {
+  max-height: 170px;
+  margin: 8px 0 0;
+  font-size: 11px;
+}
+
+.judge-verdict:empty {
+  display: none;
+}
+
 /* ---------- Seed & Instrument Tab Bar ---------- */
 .control-bar {
   display: flex;
@@ -806,6 +909,15 @@ input[type="color"] {
   .viewport-col {
     border-right: none;
     border-bottom: 2px solid var(--rule-strong);
+  }
+}
+
+@media (max-width: 900px) {
+  .judge-band {
+    grid-template-columns: 1fr;
+  }
+  .judge-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

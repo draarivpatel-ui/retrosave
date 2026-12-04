@@ -32,6 +32,26 @@
     </div>
   </header>
 
+  <section class="judge-band" aria-labelledby="judgeProblem">
+    <div class="judge-pitch">
+      <h2 class="judge-problem" id="judgeProblem">Speedrun and high-score claims are hard to trust when gameplay is random, inputs are invisible, and replay files can be edited without a trace; RetroSave makes every run deterministic and turns it into replay evidence anyone can re-simulate and check.</h2>
+      <button id="judgeDemoBtn" class="ds-btn ds-btn-primary judge-btn" type="button" aria-describedby="judgeStatus" aria-controls="judgeProof">Run 30s Judge Demo</button>
+    </div>
+    <div class="judge-proof" id="judgeProof" role="group" aria-labelledby="judgeProofTitle">
+      <div class="sec-head"><h2 id="judgeProofTitle">Live proof</h2><span class="badge-ok" id="judgeBadge">Not run</span></div>
+      <p id="judgeStatus" class="judge-status" role="status" aria-live="polite" aria-atomic="true">Press Run 30s Judge Demo to let the built-in bot play 30 seconds of the current seed on the real engine, then verify the resulting replay.</p>
+      <dl class="judge-grid">
+        <div><dt>Frames played</dt><dd id="judgeFrames">pending</dd></div>
+        <div><dt>Floor</dt><dd id="judgeFloor">pending</dd></div>
+        <div><dt>Score</dt><dd id="judgeScore">pending</dd></div>
+        <div><dt>HP / lives</dt><dd id="judgeHp">pending</dd></div>
+        <div><dt>Input changes</dt><dd id="judgeChanges">pending</dd></div>
+        <div><dt>Bot reference</dt><dd id="judgeReference">pending</dd></div>
+      </dl>
+      <pre id="judgeVerdict" class="replay-report judge-verdict"></pre>
+    </div>
+  </section>
+
   <div class="control-bar">
     <div class="seed-cluster">
       <label for="seedInput">Seed</label>

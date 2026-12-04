@@ -28,14 +28,19 @@ The game is dependency-free JavaScript, HTML, and CSS. It uses a fixed 60 Hz sim
 
 The repository documents 423 Node tests covering deterministic generation, replay parsing, Unicode hashing, sprite validation, physics boundaries, fatal-frame accounting, score validation, tamper rejection, audit digest parity, formula-safe CSV output, bookmark validation, and browser-controller behavior through a deterministic DOM harness.
 
+## One-click judge demo
+
+The problem statement sits at the top of the page next to a Run 30s Judge Demo button. One click runs the real engine end to end: the lab bot computes 1800 inputs (30 seconds at 60 Hz) on the seed currently loaded, the dungeon plays those inputs live on the canvas, and the live proof card counts real frames, floor, score, HP, and input changes. When playback ends, the verifier resimulates the token and the card reports whether the state digest and score match the bot's reference, plus the first frame where a copy with one changed input diverges. Nothing on the card is preset; every value is computed at click time, so changing the seed changes the result.
+
 ## 60-second judge demo script
 
-1. Open the live demo and press Start seed. Move, fire, dash, and show the fixed 60 Hz telemetry update.
-2. Press Daily dungeon and explain that every player receives the same UTC-dated seed for direct score comparison.
-3. Export a replay, copy the RSAVE1 token, import it, and step through frames in the replay inspector.
-4. Open the TAS lab and analyze five seeds. Point out the shortest-path, reachability, enemy, boss, and pickup columns.
-5. Run all tamper probes. Show that bit flips, out-of-order inputs, invalid masks, wrong engine versions, and forged digests are rejected or flagged.
-6. Export the audit report and show that one SHA-256 digest is reused across the page, JSON, CSV, and Markdown outputs.
+1. Open the live demo and press Run 30s Judge Demo. While it plays, point out the problem statement and the live proof card filling with real frames, floor, and score. When it finishes, read the verdict: the replay reproduces the recorded state digest and one changed input makes the states diverge.
+2. Press Start seed. Move, fire, dash, and show the fixed 60 Hz telemetry update.
+3. Press Daily dungeon and explain that every player receives the same UTC-dated seed for direct score comparison.
+4. Export a replay, copy the RSAVE1 token, import it, and step through frames in the replay inspector.
+5. Open the TAS lab and analyze five seeds. Point out the shortest-path, reachability, enemy, boss, and pickup columns.
+6. Run all tamper probes. Show that bit flips, out-of-order inputs, invalid masks, wrong engine versions, and forged digests are rejected or flagged.
+7. Export the audit report and show that one SHA-256 digest is reused across the page, JSON, CSV, and Markdown outputs.
 
 ## AI assistance disclosure
 

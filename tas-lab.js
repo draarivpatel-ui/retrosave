@@ -969,6 +969,17 @@
     selfList: $('labSelfTestList'),
     selfBadge: $('labSelfBadge'),
     replayInput: $('replayInput'),
+    judgeBtn: $('judgeDemoBtn'),
+    judgeProof: $('judgeProof'),
+    judgeBadge: $('judgeBadge'),
+    judgeStatus: $('judgeStatus'),
+    judgeFrames: $('judgeFrames'),
+    judgeFloor: $('judgeFloor'),
+    judgeScore: $('judgeScore'),
+    judgeHp: $('judgeHp'),
+    judgeChanges: $('judgeChanges'),
+    judgeReference: $('judgeReference'),
+    judgeVerdict: $('judgeVerdict'),
     status: $('workbenchStatus')
   };
 
@@ -1252,6 +1263,157 @@
       ' | state match ' + (verdict.stateMatches === null ? 'n/a' : verdict.stateMatches));
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Judge demo: bot inputs from the real engine, played live, verified  */
+  /* ------------------------------------------------------------------ */
+
+  const DEMO_FRAMES = 30 * 60;
+  const judge = { active: false, token: null, total: 0, played: 0, paintedAt: -1 };
+
+  function judgeField(id, text) {
+    if (els[id]) els[id].textContent = text;
+  }
+
+  function judgePhase(text, badge, tone) {
+    judgeField('judgeStatus', text);
+    judgeField('judgeBadge', badge);
+    if (els.judgeProof) {
+      els.judgeProof.classList.toggle('is-pass', tone === 'pass');
+      els.judgeProof.classList.toggle('is-fail', tone === 'fail');
+    }
+    if (els.judgeBadge) els.judgeBadge.classList.toggle('judge-bad', tone === 'fail');
+  }
+
+  function botStatusText(probe) {
+    return probe.status + ' on floor ' + probe.floor + ', score ' + probe.score;
+  }
+
+  function paintJudgeProgress() {
+    const game = global.RetroSave.Game;
+    const sim = game.sim;
+    if (!sim) return;
+    judgeField('judgeFrames', sim.frame + ' / ' + judge.total + ' (' + Core.formatTime(sim.frame) + ')');
+    judgeField('judgeFloor', (sim.levelIndex + 1) + ' / 12, ' + sim.clearedFloors + ' cleared');
+    judgeField('judgeScore', String(sim.score));
+    judgeField('judgeHp', sim.player.hp + ' HP / ' + sim.lives + ' lives');
+    judgeField('judgeChanges', game.deltaCount + ' in ' + game.frames.length + ' frames');
+  }
+
+  /* Changing one recorded input must move the simulated state. The bot
+     never dashes, so adding the dash bit at a chosen frame is a real
+     single-input edit whose first divergence the diff engine reports. */
+  function judgeTamperCheck(token, frames) {
+    if (!frames.length) return { text: 'Tamper check skipped: the bot recorded no frames', diverged: false };
+    try {
+      const at = Math.floor(frames.length / 2);
+      const mutated = mutateReplayFrames(token, at, frames[at] | Core.INPUT.DASH);
+      const diff = mutated ? diffReplays(token, mutated) : null;
+      if (!diff || !diff.ok) return { text: 'Tamper check failed: ' + (diff ? diff.error : 'mutation rejected'), diverged: false };
+      if (diff.identical) {
+        return { text: 'Tamper check: one input changed at frame ' + at + ' left all ' + diff.compared + ' compared frames identical', diverged: false };
+      }
+      return {
+        text: 'Tamper check: one input changed at frame ' + at + ', states first diverge at frame ' + diff.firstDivergence,
+        diverged: true
+      };
+    } catch (e) {
+      return { text: 'Tamper check error: ' + e.message, diverged: false };
+    }
+  }
+
+  function finishJudgeDemo() {
+    const game = global.RetroSave.Game;
+    const token = judge.token;
+    judge.active = false;
+    judge.token = null;
+    if (els.judgeBtn) els.judgeBtn.disabled = false;
+    if (!token) return;
+    let report;
+    try { report = Core.verifyReplay(token); }
+    catch (e) { judgePhase('Verification error: ' + e.message, 'Failed', 'fail'); return; }
+    if (!report.valid || report.engineCompatible === false) {
+      judgePhase('Verification failed: ' + report.error, 'Failed', 'fail');
+      return;
+    }
+    const parsed = Core.parseReplay(token);
+    const tamper = judgeTamperCheck(token, parsed.frames);
+    const verified = report.stateMatches === true;
+    const yesNo = function (value) { return value === null ? 'no reference' : (value ? 'yes' : 'no'); };
+    judgeField('judgeVerdict', [
+      'Seed: ' + report.seed,
+      'Bot inputs: ' + report.frames + ' frames (' + report.durationSeconds.toFixed(2) + ' s), ' + report.changes + ' input changes',
+      'Played on screen: ' + judge.played + ' frames',
+      'Resimulated by the verifier: ' + report.executedFrames + ' frames' +
+        (report.trailingFrames ? ' (' + report.trailingFrames + ' trailing frames after the run ended)' : ''),
+      'Final state: ' + report.final.status + ', floor ' + report.final.level + ' of 12, ' +
+        report.final.clearedFloors + ' cleared, score ' + report.final.score,
+      'Reference state digest: ' + parsed.meta.stateDigest,
+      'Resimulated state digest: ' + report.final.stateDigest,
+      'State matches reference: ' + yesNo(report.stateMatches),
+      'Score matches reference: ' + yesNo(report.scoreMatches),
+      tamper.text,
+      'Verdict: ' + (verified ? 'VERIFIED, the replay reproduces the recorded state' : 'MISMATCH, the replay does not reproduce the recorded state')
+    ].join('\n'));
+    const summary = report.executedFrames + ' bot frames resimulated; state digest match: ' + yesNo(report.stateMatches) +
+      '; score match: ' + yesNo(report.scoreMatches) + '.';
+    if (verified) {
+      judgePhase('Verified: ' + summary + (tamper.diverged ? ' Changing one input makes the states diverge.' : ''), 'Verified', 'pass');
+    } else {
+      judgePhase('Mismatch: ' + summary + ' The replay did not reproduce the recorded state.', 'Mismatch', 'fail');
+    }
+  }
+
+  function judgeTick(now) {
+    if (!judge.active) return;
+    const game = global.RetroSave.Game;
+    if (game.isReplay) judge.played = game.frames.length;
+    if (game.replayFrames === null) { finishJudgeDemo(); return; }
+    if (now - judge.paintedAt >= 200) {
+      judge.paintedAt = now;
+      paintJudgeProgress();
+    }
+    scheduleJudgeTick();
+  }
+
+  function scheduleJudgeTick() {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(judgeTick);
+    else setTimeout(function () { judgeTick(Date.now()); }, 100);
+  }
+
+  function startJudgeDemo() {
+    if (judge.active) return;
+    const api = global.RetroSave;
+    if (!api || !api.Game || typeof api.start !== 'function') {
+      judgePhase('The game engine is not available, so the demo cannot run.', 'Unavailable', 'fail');
+      return;
+    }
+    let probe;
+    try { probe = botProbe(gameSeed(), { maxFrames: DEMO_FRAMES }); }
+    catch (e) { judgePhase('Demo could not start: ' + e.message, 'Failed', 'fail'); return; }
+    const parsed = Core.parseReplay(probe.token);
+    if (!parsed || !parsed.frames.length) {
+      judgePhase('Demo could not start: the bot produced no replay frames.', 'Failed', 'fail');
+      return;
+    }
+    if (!api.start(parsed.seed, parsed.frames)) {
+      judgePhase('Demo could not start: the game rejected the bot replay.', 'Failed', 'fail');
+      return;
+    }
+    api.Game.replayMeta = parsed.meta;
+    if (els.replayInput) els.replayInput.value = probe.token;
+    judge.active = true;
+    judge.token = probe.token;
+    judge.total = parsed.frames.length;
+    judge.played = 0;
+    judge.paintedAt = -1;
+    if (els.judgeBtn) els.judgeBtn.disabled = true;
+    judgeField('judgeVerdict', '');
+    judgeField('judgeReference', botStatusText(probe));
+    judgePhase('The bot computed ' + parsed.frames.length + ' inputs on seed ' + parsed.seed +
+      ' using the real engine. They are now playing live at 60 Hz while the proof card counts real frames.', 'Playing', '');
+    scheduleJudgeTick();
+  }
+
   function download(exported) {
     const blob = new Blob([exported.text], { type: exported.mime });
     const url = URL.createObjectURL(blob);
@@ -1370,6 +1532,7 @@
       });
     }
     restoreBookmark();
+    if (els.judgeBtn) els.judgeBtn.addEventListener('click', startJudgeDemo);
     renderTable(); renderChart(); floorDetail(); updateDigest();
     els.panel.addEventListener('click', labClick);
     els.panel.addEventListener('keydown', labKey);
