@@ -26,7 +26,7 @@ The game is dependency-free JavaScript, HTML, and CSS. It uses a fixed 60 Hz sim
 
 ## Verification
 
-The repository documents 423 Node tests covering deterministic generation, replay parsing, Unicode hashing, sprite validation, physics boundaries, fatal-frame accounting, score validation, tamper rejection, audit digest parity, formula-safe CSV output, bookmark validation, and browser-controller behavior through a deterministic DOM harness.
+The repository documents 425 Node tests covering deterministic generation, replay parsing, Unicode hashing, sprite validation, physics boundaries, fatal-frame accounting, score validation, tamper rejection, audit digest parity, formula-safe CSV output, bookmark validation, and browser-controller behavior through a deterministic DOM harness.
 
 ## One-click judge demo
 
